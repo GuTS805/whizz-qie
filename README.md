@@ -10,7 +10,7 @@ Built for **QIE Hackathon 3.0**, track **Consumer Apps & Social**.
 | Status | Contract and app complete and tested locally. **QIE mainnet deployment pending** (this table is updated when it is live). |
 | Network | QIE Mainnet, chain ID `1990` |
 | Contract | not deployed yet |
-| Live app | not deployed yet |
+| Live app | https://whizz-qie.vercel.app (waiting for the mainnet contract) |
 
 ## What it does
 
