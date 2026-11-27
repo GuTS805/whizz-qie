@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createPublicClient, createWalletClient, formatEther, http, isAddress, parseEther, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
-import { qie } from "@/lib/chain";
+import { chain as qie } from "@/lib/chain";
 
 /**
  * Gives a new Whizz wallet a little QIE for gas, so people can start without

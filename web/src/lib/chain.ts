@@ -13,8 +13,20 @@ export const qie = defineChain({
   blockExplorers: { default: { name: "QIE Explorer", url: "https://mainnet.qie.digital" } },
 });
 
+/** Local Hardhat node, used only when deployment.json points at chain 31337. */
+const local = defineChain({
+  id: 31337,
+  name: "Local Hardhat",
+  nativeCurrency: { name: "QIE", symbol: "QIE", decimals: 18 },
+  rpcUrls: { default: { http: ["http://127.0.0.1:8545"] } },
+  blockExplorers: { default: { name: "QIE Explorer", url: "https://mainnet.qie.digital" } },
+});
+
+export const chain = deployment.chainId === 31337 ? local : qie;
+export const IS_LOCAL = chain.id === 31337;
+
 export const publicClient = createPublicClient({
-  chain: qie,
+  chain,
   transport: http(undefined, { batch: true }),
   pollingInterval: 1_500, // blocks are ~3.6 s apart
 });
@@ -42,5 +54,5 @@ export const TOKENS: Token[] = STABLE ? [STABLE, NATIVE] : [NATIVE];
 export const tokenOf = (address: Address): Token =>
   TOKENS.find((t) => t.address.toLowerCase() === address.toLowerCase()) ?? { address, symbol: "TOKEN", decimals: 18 };
 
-export const explorerTx = (hash: string) => `${qie.blockExplorers.default.url}/tx/${hash}`;
-export const explorerAddress = (a: string) => `${qie.blockExplorers.default.url}/address/${a}`;
+export const explorerTx = (hash: string) => `${chain.blockExplorers.default.url}/tx/${hash}`;
+export const explorerAddress = (a: string) => `${chain.blockExplorers.default.url}/address/${a}`;

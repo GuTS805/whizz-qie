@@ -13,7 +13,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 
 import { whizzAbi } from "./abi";
-import { publicClient, qie, WHIZZ_ADDRESS } from "./chain";
+import { chain, publicClient, WHIZZ_ADDRESS } from "./chain";
 
 type WhizzAbi = typeof whizzAbi;
 type WriteName = ContractFunctionName<WhizzAbi, "nonpayable" | "payable">;
@@ -21,7 +21,7 @@ type WriteName = ContractFunctionName<WhizzAbi, "nonpayable" | "payable">;
 export function walletFor(key: Hex) {
   return createWalletClient({
     account: privateKeyToAccount(key, { nonceManager }),
-    chain: qie,
+    chain,
     transport: http(),
   });
 }

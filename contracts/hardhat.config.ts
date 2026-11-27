@@ -29,6 +29,8 @@ export default defineConfig({
   },
   networks: {
     hardhatMainnet: { type: "edr-simulated", chainType: "l1", hardfork: "shanghai" },
+    // `npx hardhat node` in another terminal, for testing the web app locally.
+    localhost: { type: "http", chainType: "l1", url: "http://127.0.0.1:8545" },
     qieMainnet: {
       type: "http",
       chainType: "l1",

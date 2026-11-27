@@ -1,16 +1,19 @@
-// Deploys Whizz to QIE mainnet and writes the address for the web app.
-// Usage: npm run deploy:mainnet   (needs QIE_PRIVATE_KEY in contracts/.env)
+// Deploys Whizz and writes the address for the web app.
+// Mainnet: npm run deploy:mainnet   (needs QIE_PRIVATE_KEY in contracts/.env)
+// Local:   npx hardhat node, then npm run deploy:local
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { network } from "hardhat";
 import { formatEther } from "viem";
 
-const { viem } = await network.connect({ network: "qieMainnet" });
+const target = process.env.WHIZZ_NETWORK ?? "qieMainnet";
+const { viem } = await network.connect({ network: target });
 const pc = await viem.getPublicClient();
 const [deployer] = await viem.getWalletClients();
 
 const chainId = await pc.getChainId();
-if (chainId !== 1990) throw new Error(`Expected QIE mainnet (1990), got chain ${chainId}`);
+const expected = target === "localhost" ? 31337 : 1990;
+if (chainId !== expected) throw new Error(`Expected chain ${expected} for ${target}, got ${chainId}`);
 
 const balance = await pc.getBalance({ address: deployer.account.address });
 console.log(`Deployer ${deployer.account.address} has ${formatEther(balance)} QIE`);
