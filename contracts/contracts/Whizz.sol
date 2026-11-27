@@ -60,6 +60,7 @@ contract Whizz {
         uint64 expiresAt;
         bool settled; // opened by the recipient, or reclaimed by the sender
         address to;
+        uint64 sentBlock; // where the SnapSent log (with the photo) is: RPCs cap log ranges
         address token;
         uint256 amount;
     }
@@ -70,6 +71,7 @@ contract Whizz {
         uint32 drops;
         uint32 caught;
         bool ended;
+        uint48 startBlock; // where the RainStarted log (with the caption) is
         address token;
         uint256 perDrop;
     }
@@ -91,6 +93,11 @@ contract Whizz {
     mapping(address => mapping(address => uint256)) private _friendSlot; // index + 1, 0 = not a friend
     mapping(address => bool) public friendsOnly;
     mapping(address => mapping(address => bool)) public blocked; // blocked[user][other]
+
+    /// @dev Blocks that hold a chat's MessageSent logs, so the app can fetch a
+    ///      whole conversation even though RPCs cap getLogs at 10,000 blocks.
+    mapping(bytes32 => uint64[]) private _chatBlocks;
+    mapping(address => address[]) private _partners;
 
     uint256 private _lock = 1;
 
@@ -195,7 +202,15 @@ contract Whizz {
         uint256 received = _pull(token, amount);
         id = ++snapCount;
         uint64 expiresAt = uint64(block.timestamp) + duration;
-        snaps[id] = Snap({from: msg.sender, expiresAt: expiresAt, settled: false, to: to, token: token, amount: received});
+        snaps[id] = Snap({
+            from: msg.sender,
+            expiresAt: expiresAt,
+            settled: false,
+            to: to,
+            sentBlock: uint64(block.number),
+            token: token,
+            amount: received
+        });
         _inbox[to].push(id);
         _outbox[msg.sender].push(id);
         emit SnapSent(id, msg.sender, to, token, received, expiresAt, caption, image);
@@ -274,6 +289,7 @@ contract Whizz {
             drops: drops,
             caught: 0,
             ended: false,
+            startBlock: uint48(block.number),
             token: token,
             perDrop: perDrop
         });
@@ -350,7 +366,24 @@ contract Whizz {
     function sendMessage(address to, bytes calldata data) external {
         _checkCanContact(to);
         if (data.length == 0 || data.length > MAX_MESSAGE_BYTES) revert TooLarge();
-        emit MessageSent(chatId(msg.sender, to), msg.sender, to, data);
+        bytes32 id = chatId(msg.sender, to);
+        uint64[] storage blocks = _chatBlocks[id];
+        if (blocks.length == 0) {
+            _partners[msg.sender].push(to);
+            _partners[to].push(msg.sender);
+        }
+        // Several messages in one block share one entry.
+        if (blocks.length == 0 || blocks[blocks.length - 1] != block.number) blocks.push(uint64(block.number));
+        emit MessageSent(id, msg.sender, to, data);
+    }
+
+    function chatBlocks(bytes32 id) external view returns (uint64[] memory) {
+        return _chatBlocks[id];
+    }
+
+    /// @notice Everyone `user` has a chat with, oldest first.
+    function chatPartners(address user) external view returns (address[] memory) {
+        return _partners[user];
     }
 
     /// @notice Same id for (a, b) and (b, a), so one log filter finds the whole chat.

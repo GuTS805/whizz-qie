@@ -118,6 +118,17 @@ describe("Whizz (QIE)", async function () {
       await viem.assertions.revertWithCustomError(asCarol.write.openSnap([9n]), whizz, "UnknownSnap");
     });
 
+    it("records the block of the photo log so the app can fetch it directly", async function () {
+      const { whizz } = await deploy();
+      await networkHelpers.mine(20_000); // further back than one getLogs range on QIE
+      const hash = await whizz.write.sendSnap([bob.account.address, zeroAddress, 0n, HOUR, "", IMAGE]);
+      const { blockNumber } = await pc.waitForTransactionReceipt({ hash });
+      const sentBlock = (await whizz.read.snaps([1n]))[4];
+      assert.equal(sentBlock, blockNumber);
+      const logs = await whizz.getEvents.SnapSent({ id: 1n }, { fromBlock: sentBlock, toBlock: sentBlock });
+      assert.equal(logs[0].args.image, IMAGE);
+    });
+
     it("lists inbox and outbox newest first", async function () {
       const { whizz } = await deploy();
       for (let i = 0; i < 3; i++) await whizz.write.sendSnap([bob.account.address, zeroAddress, 0n, HOUR, "", IMAGE]);
@@ -150,7 +161,7 @@ describe("Whizz (QIE)", async function () {
       const token = await usd(whizz.address, "FeeToken");
       await whizz.write.sendSnap([bob.account.address, token.address, USD(100), HOUR, "", IMAGE]);
       const snap = await whizz.read.snaps([1n]);
-      assert.equal(snap[5], USD(99));
+      assert.equal(snap[6], USD(99));
       await asBob.write.openSnap([1n]); // must not fail for lack of funds
     });
 
@@ -265,6 +276,13 @@ describe("Whizz (QIE)", async function () {
       await asBob.write.sendMessage([alice.account.address, "0xbb"]);
       const logs = await whizz.getEvents.MessageSent({ chatId: id }, { fromBlock: 0n });
       assert.deepEqual(logs.map((l) => l.args.data), ["0xaa", "0xbb"]);
+
+      // Each message block is recorded once; partners are listed once for both people.
+      const blocks = await whizz.read.chatBlocks([id]);
+      assert.equal(blocks.length, 2);
+      assert.ok(blocks[1] > blocks[0]);
+      assert.deepEqual(await whizz.read.chatPartners([alice.account.address]), [getAddress(bob.account.address)]);
+      assert.deepEqual(await whizz.read.chatPartners([bob.account.address]), [getAddress(alice.account.address)]);
       await viem.assertions.revertWithCustomError(whizz.write.sendMessage([bob.account.address, "0x"]), whizz, "TooLarge");
     });
   });
