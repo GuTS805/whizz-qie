@@ -728,6 +728,25 @@ export const whizzAbi = [
   {
     "inputs": [
       {
+        "internalType": "bytes32",
+        "name": "id",
+        "type": "bytes32"
+      }
+    ],
+    "name": "chatBlocks",
+    "outputs": [
+      {
+        "internalType": "uint64[]",
+        "name": "",
+        "type": "uint64[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
         "internalType": "address",
         "name": "a",
         "type": "address"
@@ -747,6 +766,25 @@ export const whizzAbi = [
       }
     ],
     "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "user",
+        "type": "address"
+      }
+    ],
+    "name": "chatPartners",
+    "outputs": [
+      {
+        "internalType": "address[]",
+        "name": "",
+        "type": "address[]"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -1039,6 +1077,11 @@ export const whizzAbi = [
         "type": "bool"
       },
       {
+        "internalType": "uint48",
+        "name": "startBlock",
+        "type": "uint48"
+      },
+      {
         "internalType": "address",
         "name": "token",
         "type": "address"
@@ -1294,6 +1337,11 @@ export const whizzAbi = [
         "internalType": "address",
         "name": "to",
         "type": "address"
+      },
+      {
+        "internalType": "uint64",
+        "name": "sentBlock",
+        "type": "uint64"
       },
       {
         "internalType": "address",
